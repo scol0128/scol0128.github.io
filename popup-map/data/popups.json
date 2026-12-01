@@ -420,6 +420,48 @@
    "approx": false,
    "address": "서울특별시 송파구 올림픽로 300",
    "coord_source": "https://www.openstreetmap.org/way/357630219"
+  },
+  {
+   "id": "auto-23e0eafc644f",
+   "name": "PPULBATU <COOKIE HAUS> POP-UP",
+   "brand": "투모로우바이투게더",
+   "category": "캐릭터·팬덤",
+   "kind": "팝업",
+   "place_detail": "특설 행사장",
+   "start": "2026-12-04",
+   "end": "2026-12-13",
+   "source_url": "https://www.slist.kr/news/articleView.html?idxno=785336",
+   "source_name": "에스리스트",
+   "venue": "신세계백화점 강남점",
+   "region": "강남",
+   "checked": "2026-12-01",
+   "published": "2026-11-27",
+   "lat": 37.505007,
+   "lon": 127.004235,
+   "approx": false,
+   "address": "서울특별시 서초구 신반포로 176",
+   "coord_source": "https://www.openstreetmap.org/way/159117108"
+  },
+  {
+   "id": "auto-4136c5f4153e",
+   "name": "한옥 오브 큐리오시티",
+   "brand": "빈폴",
+   "category": "패션",
+   "kind": "팝업",
+   "place_detail": "",
+   "start": null,
+   "end": "2027-01-10",
+   "source_url": "https://www.hankyung.com/article/202611309159i",
+   "source_name": "한국경제",
+   "venue": "서울 종로구 북촌로",
+   "region": "시청·광화문",
+   "checked": "2026-12-01",
+   "published": "2026-11-30",
+   "lat": 37.58722,
+   "lon": 126.983653,
+   "approx": false,
+   "address": "서울특별시 종로구 북촌로",
+   "coord_source": "https://www.openstreetmap.org/way/1149812449"
   }
  ]
 }
