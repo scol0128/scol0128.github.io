@@ -357,6 +357,48 @@
    "approx": false,
    "address": "서울특별시 송파구 올림픽로 300",
    "coord_source": "https://www.openstreetmap.org/way/357630219"
+  },
+  {
+   "id": "auto-d1f0505d39de",
+   "name": "음양오행",
+   "brand": "트루릴리젼",
+   "category": "패션",
+   "kind": "팝업",
+   "place_detail": "지하 2층 크리에이티브 그라운드 웨스트 팝업존",
+   "start": null,
+   "end": "2026-12-16",
+   "source_url": "https://www.slist.kr/news/articleView.html?idxno=788809",
+   "source_name": "에스리스트",
+   "venue": "더현대 서울",
+   "region": "여의도",
+   "checked": "2026-12-11",
+   "published": "2026-12-10",
+   "lat": 37.525964,
+   "lon": 126.928418,
+   "approx": false,
+   "address": "서울특별시 영등포구 여의대로 108",
+   "coord_source": "https://www.openstreetmap.org/way/874639191"
+  },
+  {
+   "id": "auto-f93fc17fa27a",
+   "name": "경사난 집들이",
+   "brand": "경(璄)",
+   "category": "식품·음료",
+   "kind": "팝업",
+   "place_detail": "1층 커넥트 라운지",
+   "start": "2026-12-17",
+   "end": "2026-12-27",
+   "source_url": "https://www.slist.kr/news/articleView.html?idxno=788306",
+   "source_name": "에스리스트",
+   "venue": "오늘의집 북촌",
+   "region": "북촌",
+   "checked": "2026-12-11",
+   "published": "2026-12-09",
+   "lat": 37.576837,
+   "lon": 126.986196,
+   "approx": true,
+   "address": "",
+   "coord_source": "https://www.openstreetmap.org/node/436867523"
   }
  ]
 }
