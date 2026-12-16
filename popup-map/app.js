@@ -1,4 +1,5 @@
 import * as core from './core.js';
+import { initAnalytics, popupClick, clusterClick } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -24,7 +25,7 @@ const period = (i) => {
   return `${i.start ? md(i.start) : '시작일 미공개'} ~ ${year}${md(i.end)}`;
 };
 
-function card(i) {
+function card(i, surface) {
   const st = core.status(i, today);
   const km = state.here && i.lat ? ` · ${core.distanceKm(state.here, i).toFixed(1)}km` : '';
   const place = [i.venue, i.place_detail].filter(Boolean).join(' · ');
@@ -32,6 +33,12 @@ function card(i) {
   const [word, count] = st.text.startsWith('오늘') ? ['마감', '오늘'] : st.text.split(' ');
   const go = link(where, '지도에서 보기');
   go.className = 'go';
+  const source = link(i.source_url, `출처 ${i.source_name.replace(/^(www|m)\./, '')}`);
+  for (const [node, action] of [[go, 'map_link'], [source, 'source_link']]) {
+    if (node.getAttribute('href') === '#') continue;
+    node.addEventListener('click', () => popupClick(i, action, surface));
+    node.addEventListener('auxclick', (event) => { if (event.button === 1) popupClick(i, action, surface); });
+  }
   return el('article', { className: `card ${st.key}` },
     el('div', { className: 'stub', ariaLabel: st.text },
       el('b', { className: count ? (/^D-/.test(count) ? '' : 'ko') : 'ko', textContent: count || word }),
@@ -43,12 +50,12 @@ function card(i) {
       el('p', { className: 'period', textContent: period(i) }),
       el('p', { className: 'place', textContent: place + km }),
       el('p', { className: 'addr', textContent: i.address || (i.lat ? (i.approx ? '지도 위치는 대략(역·동네 중심)' : '') : '지도 좌표 미확인') }),
-      el('p', { className: 'links' }, go, link(i.source_url, `출처 ${i.source_name.replace(/^(www|m)\./, '')}`),
+      el('p', { className: 'links' }, go, source,
         el('span', { textContent: `${md(i.checked)} 확인` }))));
 }
 
-function fill(node, items, empty = '이 조건에 맞는 팝업이 아직 없어요. 지역을 전체로 바꿔 보세요.') {
-  node.replaceChildren(...(items.length ? items.map(card) : [el('p', { className: 'empty', textContent: empty })]));
+function fill(node, items, surface, empty = '이 조건에 맞는 팝업이 아직 없어요. 지역을 전체로 바꿔 보세요.') {
+  node.replaceChildren(...(items.length ? items.map((item) => card(item, surface)) : [el('p', { className: 'empty', textContent: empty })]));
 }
 
 function chips(node, options, current, onPick) {
@@ -68,7 +75,9 @@ function drawPins() {
     const icon = L.divIcon({ className: group.every((i) => i.approx) ? 'pin approx' : 'pin', html: `<b>${group.length}</b>`, iconSize: [34, 34] });
     L.marker([first.lat, first.lon], { icon, title: `${venues} ${group.length}건` })
       .on('click', () => {
-        fill($('map-list'), core.sortItems(group, 'end'));
+        if (group.length === 1) popupClick(first, 'pin', 'map');
+        else clusterClick(group.length);
+        fill($('map-list'), core.sortItems(group, 'end'), 'map');
         $('map-list').prepend(el('h2', { textContent: venues }));
         $('map-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       })
@@ -99,7 +108,7 @@ function renderMap(items) {
   drawPins();
   // 오늘 운영 중인 곳이 없는 지역은 빈 칸 대신 예정 항목을 보여 준다.
   const open = items.filter((i) => core.overlaps(i, today, today));
-  fill($('map-list'), core.sortItems(open.length ? open : items, 'end'));
+  fill($('map-list'), core.sortItems(open.length ? open : items, 'end'), 'map');
   $('map-list').prepend(el('h2', { textContent: open.length ? '오늘 갈 수 있는 곳' : '곧 열리는 곳' }));
 }
 
@@ -149,7 +158,7 @@ function renderCalendar(items) {
     list = items.filter((i) => core.overlaps(i, from, to));
   }
   $('cal-title').textContent = `${title} (${list.length})`;
-  fill($('cal-list'), core.sortItems(list, 'end'));
+  fill($('cal-list'), core.sortItems(list, 'end'), 'calendar');
 }
 
 function renderList(items) {
@@ -159,7 +168,7 @@ function renderList(items) {
     render();
   });
   if (state.sort !== 'distance') $('list-note').textContent = '';
-  fill($('list'), core.sortItems(items, state.sort, state.here));
+  fill($('list'), core.sortItems(items, state.sort, state.here), 'list');
 }
 
 function locate() {
@@ -193,6 +202,7 @@ async function start() {
   render();
 }
 
+initAnalytics();
 start().catch((error) => {
   console.error(error);
   $('summary').textContent = '자료를 불러오지 못했습니다. 새로고침해 주세요.';

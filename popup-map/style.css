@@ -98,3 +98,10 @@ nav a.on { background: #fff; color: var(--ink); }
   #map { height: 52vh; margin: 16px 0 0; border-radius: 22px; }
   h1 { font-size: 26px; }
 }
+
+
+.analytics-settings [hidden] { display: none !important; }
+.analytics-settings button { font: inherit; min-height: 44px; margin: 4px 6px 4px 0; padding: 0 12px; border: 1px solid #5a6680; border-radius: 8px; background: #fff; color: #18243e; cursor: pointer; }
+.analytics-settings button:focus-visible { outline: 2px solid #194ab5; outline-offset: 2px; }
+#analytics-panel { padding: 10px; margin-top: 4px; background: #edf0f8; color: #18243e; border-radius: 8px; max-width: 36rem; }
+#analytics-panel p { margin: 0 0 4px; }

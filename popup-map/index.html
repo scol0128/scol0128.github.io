@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="popup-ga4-id" content="G-VNN10ZQSKY">
   <meta name="theme-color" content="#edf0f8">
   <title>서울·수도권 팝업스토어 지도와 일정 | 팝업 지도</title>
   <meta name="description" content="진행·예정 팝업스토어와 연말 행사를 지도·일정·목록으로. 이번 주말에 갈 곳, 곧 끝나는 곳, 출처 기사 링크와 확인일까지.">
@@ -55,6 +56,15 @@
       좌표·주소: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자.
       <span id="built"></span>
       
+      <div class="analytics-settings">
+        <button type="button" id="analytics-toggle" aria-expanded="false" aria-controls="analytics-panel" hidden>방문 분석 설정</button>
+        <section id="analytics-panel" aria-label="방문 분석 설정" hidden>
+          <p>동의한 경우 Google Analytics로 방문, 유입, 기기 유형, 팝업 클릭을 집계합니다. 광고에는 쓰지 않고 지도 위치 권한에서 받은 좌표는 보내지 않습니다. 거부해도 지도는 그대로 쓸 수 있습니다.</p>
+          <button type="button" id="analytics-allow">허용</button>
+          <button type="button" id="analytics-deny">허용 안 함</button>
+          <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener noreferrer">Google 개인정보처리방침</a>
+        </section>
+      </div>
     </footer>
   </main>
 
