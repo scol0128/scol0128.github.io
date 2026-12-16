@@ -33,11 +33,11 @@ function card(i, surface) {
   const festival = typeOf(i) === 'festival';
   const where = `https://map.naver.com/p/search/${encodeURIComponent(festival && i.address ? i.address : i.venue.replace(/\s*\(.*\)/, ''))}`;
   const [word, count] = st.text.startsWith('오늘') ? ['마감', '오늘'] : st.text.split(' ');
-  const go = link(where, '지도에서 보기');
-  go.className = 'go';
+  const go = festival && !i.address ? null : link(where, '지도에서 보기');
+  if (go) go.className = 'go';
   const source = link(i.source_url, `출처 ${i.source_name.replace(/^(www|m)\./, '')}`);
   for (const [node, action] of [[go, 'map_link'], [source, 'source_link']]) {
-    if (festival || node.getAttribute('href') === '#') continue;
+    if (festival || !node || node.getAttribute('href') === '#') continue;
     node.addEventListener('click', () => popupClick(i, action, surface));
     node.addEventListener('auxclick', (event) => { if (event.button === 1) popupClick(i, action, surface); });
   }
