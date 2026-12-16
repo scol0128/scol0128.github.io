@@ -5,9 +5,11 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const today = params.get('today') || core.kstToday(); // ?today= 는 화면 시험용
 const RANGES = [['week', '이번 주'], ['weekend', '이번 주말'], ['ending', '종료 임박'], ['month', '월 달력']];
+const TYPES = [['all', '전체'], ['popup', '팝업'], ['festival', '행사·축제']];
 const SORTS = [['end', '마감 빠른순'], ['distance', '가까운순'], ['category', '분류순']];
 
-let state = { items: [], region: '전체', range: 'week', sort: 'end', here: null, day: today, month: today.slice(0, 7) };
+const firstType = TYPES.some(([key]) => key === params.get('type')) ? params.get('type') : 'all';
+let state = { items: [], type: firstType, region: '전체', range: 'week', sort: 'end', here: null, day: today, month: today.slice(0, 7) };
 let map;
 let markers;
 let placedNow = [];
@@ -20,51 +22,60 @@ function el(tag, attrs = {}, ...children) {
 }
 const link = (href, text) => el('a', { href: /^https?:\/\//.test(href) ? href : '#', textContent: text, target: '_blank', rel: 'noopener' });
 const md = (iso) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8))}`;
-const period = (i) => {
-  const year = i.end.slice(0, 4) === today.slice(0, 4) ? '' : `${i.end.slice(0, 4)}.`;
-  return `${i.start ? md(i.start) : '시작일 미공개'} ~ ${year}${md(i.end)}`;
-};
+const dateLabel = (iso) => `${iso.slice(0, 4) === today.slice(0, 4) ? '' : iso.slice(0, 4) + '.'}${md(iso)}`;
+const period = (i) => i.start === i.end ? dateLabel(i.end) : `${i.start ? dateLabel(i.start) : '시작일 미공개'} ~ ${dateLabel(i.end)}`;
+const typeOf = (i) => i.kind === 'festival' ? 'festival' : 'popup';
 
 function card(i, surface) {
   const st = core.status(i, today);
   const km = state.here && i.lat ? ` · ${core.distanceKm(state.here, i).toFixed(1)}km` : '';
   const place = [i.venue, i.place_detail].filter(Boolean).join(' · ');
-  const where = `https://map.naver.com/p/search/${encodeURIComponent(i.venue.replace(/\s*\(.*\)/, ''))}`;
+  const festival = typeOf(i) === 'festival';
+  const where = `https://map.naver.com/p/search/${encodeURIComponent(festival && i.address ? i.address : i.venue.replace(/\s*\(.*\)/, ''))}`;
   const [word, count] = st.text.startsWith('오늘') ? ['마감', '오늘'] : st.text.split(' ');
   const go = link(where, '지도에서 보기');
   go.className = 'go';
   const source = link(i.source_url, `출처 ${i.source_name.replace(/^(www|m)\./, '')}`);
   for (const [node, action] of [[go, 'map_link'], [source, 'source_link']]) {
-    if (node.getAttribute('href') === '#') continue;
+    if (festival || node.getAttribute('href') === '#') continue;
     node.addEventListener('click', () => popupClick(i, action, surface));
     node.addEventListener('auxclick', (event) => { if (event.button === 1) popupClick(i, action, surface); });
   }
-  return el('article', { className: `card ${st.key}` },
+  const article = el('article', { className: `card ${st.key} ${typeOf(i)}` },
     el('div', { className: 'stub', ariaLabel: st.text },
       el('b', { className: count ? (/^D-/.test(count) ? '' : 'ko') : 'ko', textContent: count || word }),
       el('span', { textContent: count ? word : '' })),
     el('div', { className: 'body' },
-      el('p', { className: 'cat', textContent: i.kind === '팝업' ? i.category : `${i.kind} · ${i.category}` }),
+      el('p', { className: 'cat', textContent: festival ? `행사·축제 · ${i.region}` : i.kind === '팝업' ? i.category : `${i.kind} · ${i.category}` }),
       el('h3', { textContent: i.name }),
       el('p', { className: 'brand', textContent: i.brand }),
       el('p', { className: 'period', textContent: period(i) }),
       el('p', { className: 'place', textContent: place + km }),
-      el('p', { className: 'addr', textContent: i.address || (i.lat ? (i.approx ? '지도 위치는 대략(역·동네 중심)' : '') : '지도 좌표 미확인') }),
+      el('p', { className: 'addr', textContent: festival && !i.lat ? [i.address, '지도 좌표 미확인'].filter(Boolean).join(' · ') : i.address || (i.lat ? (i.approx ? '지도 위치는 대략(역·동네 중심)' : '') : '지도 좌표 미확인') }),
       el('p', { className: 'links' }, go, source,
-        el('span', { textContent: `${md(i.checked)} 확인` }))));
+        el('span', { textContent: `${dateLabel(i.checked)} 확인` }))));
+  article.dataset.kind = typeOf(i);
+  article.dataset.itemId = i.id;
+  return article;
 }
 
-function fill(node, items, surface, empty = '이 조건에 맞는 팝업이 아직 없어요. 지역을 전체로 바꿔 보세요.') {
+function fill(node, items, surface, empty = '이 조건에 맞는 일정이 없어요. 다른 지역이나 기간을 선택해 보세요.') {
   node.replaceChildren(...(items.length ? items.map((item) => card(item, surface)) : [el('p', { className: 'empty', textContent: empty })]));
 }
 
 function chips(node, options, current, onPick) {
-  node.replaceChildren(...options.map(([key, label]) => el('button', {
-    type: 'button', textContent: label, className: key === current ? 'on' : '', onclick: () => onPick(key),
-  })));
+  const scroll = node.scrollLeft;
+  const focused = node.contains(document.activeElement);
+  node.replaceChildren(...options.map(([key, label]) => {
+    const button = el('button', { type: 'button', textContent: label, className: key === current ? 'on' : '', onclick: () => onPick(key) });
+    button.setAttribute('aria-pressed', String(key === current));
+    return button;
+  }));
+  node.scrollLeft = scroll;
+  if (focused) node.querySelector('button.on')?.focus({ preventScroll: true });
 }
 
-const visible = () => state.items.filter((i) => state.region === '전체' || i.region === state.region);
+const typed = () => state.items.filter((i) => state.type === 'all' || typeOf(i) === state.type);
 
 function drawPins() {
   markers.clearLayers();
@@ -72,11 +83,14 @@ function drawPins() {
   for (const { items: group } of groups) {
     const [first] = group;
     const venues = [...new Set(group.map((i) => i.venue))].join(', ');
-    const icon = L.divIcon({ className: group.every((i) => i.approx) ? 'pin approx' : 'pin', html: `<b>${group.length}</b>`, iconSize: [34, 34] });
-    L.marker([first.lat, first.lon], { icon, title: `${venues} ${group.length}건` })
+    const festivals = group.filter((i) => typeOf(i) === 'festival').length;
+    const mode = festivals === group.length ? 'festival' : festivals ? 'mixed' : 'popup';
+    const label = mode === 'festival' ? '행사·축제' : mode === 'mixed' ? '팝업 및 행사·축제' : '팝업';
+    const icon = L.divIcon({ className: `pin ${mode}${group.every((i) => i.approx) ? ' approx' : ''}`, html: `<b>${group.length}</b>`, iconSize: [34, 34] });
+    L.marker([first.lat, first.lon], { icon, title: `${label}: ${venues} ${group.length}건`, alt: `${label} ${venues}` })
       .on('click', () => {
-        if (group.length === 1) popupClick(first, 'pin', 'map');
-        else clusterClick(group.length);
+        if (!festivals && group.length === 1) popupClick(first, 'pin', 'map');
+        else if (!festivals) clusterClick(group.length);
         fill($('map-list'), core.sortItems(group, 'end'), 'map');
         $('map-list').prepend(el('h2', { textContent: venues }));
         $('map-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -101,9 +115,8 @@ function renderMap(items) {
   }
   map.invalidateSize();
   placedNow = placed;
-  // 전국 단위면 수도권을 먼저 보여 주고, 지역을 고르면 그 지역에 맞춘다.
-  const focus = state.region === '전체' ? placed.filter((i) => i.lat > 37.3 && i.lat < 37.7 && i.lon > 126.7) : placed;
-  if (!focus.length) map.setView([37.53, 126.99], 11, { animate: false });
+  const focus = placed;
+  if (!focus.length) map.setView([36.2, 127.8], 7, { animate: false });
   if (focus.length) map.fitBounds(focus.map((i) => [i.lat, i.lon]), { padding: [30, 30], maxZoom: 15, animate: false });
   drawPins();
   // 오늘 운영 중인 곳이 없는 지역은 빈 칸 대신 예정 항목을 보여 준다.
@@ -146,7 +159,7 @@ function renderCalendar(items) {
   let title;
   let list;
   if (state.range === 'ending') {
-    title = '7일 안에 끝나는 팝업';
+    title = '7일 안에 끝나는 일정';
     list = core.endingSoon(items, today);
   } else if (state.range === 'month') {
     renderMonth(items);
@@ -186,18 +199,38 @@ function render() {
   const view = ['map', 'cal', 'list'].find((v) => location.hash === `#${v}`) || 'map';
   document.querySelectorAll('.view').forEach((s) => { s.hidden = s.id !== `view-${view}`; });
   document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.hash === `#${view}`));
-  const count = (r) => state.items.filter((i) => i.region === r).length;
-  const regions = ['전체', ...[...new Set(state.items.map((i) => i.region))].sort((a, b) => count(b) - count(a))];
+  chips($('types'), TYPES, state.type, (type) => {
+    if (type === state.type) return;
+    state = { ...state, type, region: '전체' };
+    render();
+  });
+  const subset = typed();
+  const count = (r) => subset.filter((i) => i.region === r).length;
+  const regions = ['전체', ...[...new Set(subset.map((i) => i.region))].sort((a, b) => count(b) - count(a) || a.localeCompare(b, 'ko'))];
   chips($('regions'), regions.map((r) => [r, r]), state.region, (region) => { state = { ...state, region }; render(); });
-  const items = visible();
-  $('summary').textContent = `${items.length}곳, ${md(today)} 기준`;
+  const items = subset.filter((i) => state.region === '전체' || i.region === state.region);
+  $('summary').textContent = `${items.length}건 · ${md(today)} 기준`;
   ({ map: renderMap, cal: renderCalendar, list: renderList })[view](items);
 }
 
+async function readFeed(name) {
+  const response = await fetch(`data/${name}.json`, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(name + ' feed unavailable');
+  const data = await response.json();
+  if (!Array.isArray(data.items) || !/^\d{4}-\d{2}-\d{2}$/.test(data.built)) throw new Error(name + ' feed invalid');
+  return data;
+}
+
 async function start() {
-  const data = await (await fetch('data/popups.json', { cache: 'no-cache' })).json();
-  state = { ...state, items: data.items.filter((i) => i.end >= today) };
-  $('built').textContent = `자료 갱신 ${data.built}`;
+  const [popups, festivals] = await Promise.allSettled([readFeed('popups'), readFeed('festivals')]);
+  if (popups.status !== 'fulfilled' && festivals.status !== 'fulfilled') throw new Error('No feed');
+  const merged = [...(popups.value?.items || []), ...(festivals.value?.items || []).filter((i) => i.kind === 'festival')];
+  state = { ...state, items: merged.filter((i) => i.end >= today) };
+  $('built').textContent = [popups.value ? `팝업 ${popups.value.built} 갱신` : '팝업 자료를 불러오지 못했습니다.',
+    festivals.value ? `행사·축제 ${festivals.value.built} 확인` : '행사·축제 자료를 불러오지 못했습니다.'].join(' · ');
+  const missingFeed = $('feed-status');
+  missingFeed.textContent = popups.status !== 'fulfilled' ? '팝업 자료를 불러오지 못했습니다.' : festivals.status !== 'fulfilled' ? '행사·축제 자료를 불러오지 못했습니다.' : '';
+  missingFeed.hidden = !missingFeed.textContent;
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
   render();
 }

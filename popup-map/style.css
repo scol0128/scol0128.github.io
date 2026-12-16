@@ -105,3 +105,16 @@ nav a.on { background: #fff; color: var(--ink); }
 .analytics-settings button:focus-visible { outline: 2px solid #194ab5; outline-offset: 2px; }
 #analytics-panel { padding: 10px; margin-top: 4px; background: #edf0f8; color: #18243e; border-radius: 8px; max-width: 36rem; }
 #analytics-panel p { margin: 0 0 4px; }
+
+/* 일정 유형은 글자와 색으로 함께 표시 */
+#types button { min-height: 44px; }
+#regions { padding-top: 5px; }
+.map-key { display: flex; flex-wrap: wrap; gap: 3px 14px; margin: 8px 0 0; font-size: 13px; color: var(--sub); }
+.map-key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; background: var(--cobalt); }
+.map-key .key-festival::before, .pin.festival b { background: #9b285a; }
+.map-key .key-mixed::before, .pin.mixed b { background: #6637a4; }
+.pin.festival.approx b { background: #fff; border-color: #9b285a; color: #9b285a; }
+.pin.mixed.approx b { background: #fff; border-color: #6637a4; color: #6637a4; }
+.card.festival .cat { color: #9b285a; }
+.card.festival.on .stub { background: #9b285a; }
+@media (min-width: 900px) { #types, #regions { max-width: 1072px; margin-right: auto; margin-left: auto; } }

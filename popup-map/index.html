@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="popup-ga4-id" content="G-VNN10ZQSKY">
   <meta name="theme-color" content="#edf0f8">
-  <title>서울·수도권 팝업스토어 지도와 일정 | 팝업 지도</title>
-  <meta name="description" content="진행·예정 팝업스토어와 연말 행사를 지도·일정·목록으로. 이번 주말에 갈 곳, 곧 끝나는 곳, 출처 기사 링크와 확인일까지.">
+  <title>팝업스토어·전국 행사·축제 지도와 일정 | 팝업 지도</title>
+  <meta name="description" content="진행·예정 팝업스토어와 전국 행사·축제를 지도·일정·목록으로. 각 일정의 출처와 확인일을 볼 수 있습니다.">
   <link rel="canonical" href="https://scol0128.github.io/popup-map/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="팝업 지도 · 일정">
-  <meta property="og:description" content="이번 주말에 갈 팝업, 곧 끝나는 팝업. 모든 항목에 출처 링크와 확인일.">
+  <meta property="og:description" content="이번 주말 팝업과 전국 행사·축제. 모든 항목에 출처 링크와 확인일.">
   <meta property="og:url" content="https://scol0128.github.io/popup-map/">
   <meta property="og:image" content="https://scol0128.github.io/popup-map/icon-512.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -22,12 +22,15 @@
 <body>
   <header>
     <div class="title"><h1>팝업 지도</h1><span id="summary"></span></div>
+    <div id="types" class="chips" aria-label="일정 종류"></div>
     <div id="regions" class="chips" aria-label="지역"></div>
   </header>
 
   <main>
+    <p id="feed-status" class="note" role="status" hidden></p>
     <section id="view-map" class="view">
       <div id="map" role="region" aria-label="팝업 지도"></div>
+      <p class="map-key"><span class="key-popup">팝업</span><span class="key-festival">행사·축제</span><span class="key-mixed">두 종류 모두</span></p>
       <p id="map-note" class="note"></p>
       <div id="map-list" class="cards"></div>
     </section>
@@ -52,7 +55,7 @@
     </aside>
 
     <footer>
-      기간은 기사 원문에 적힌 날짜만 실었습니다. 방문 전 공식 채널에서 다시 확인하세요.
+      팝업은 기사·공식 안내, 행사·축제는 공공데이터의 날짜를 기준으로 표시합니다. 방문 전 출처에서 운영 여부를 다시 확인하세요.
       좌표·주소: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자.
       <span id="built"></span>
       
