@@ -25,11 +25,13 @@ const md = (iso) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8))}`;
 const dateLabel = (iso) => `${iso.slice(0, 4) === today.slice(0, 4) ? '' : iso.slice(0, 4) + '.'}${md(iso)}`;
 const period = (i) => i.start === i.end ? dateLabel(i.end) : `${i.start ? dateLabel(i.start) : '시작일 미공개'} ~ ${dateLabel(i.end)}`;
 const typeOf = (i) => i.kind === 'festival' ? 'festival' : 'popup';
+const hasCoord = (i) => Number.isFinite(i.lat) && Number.isFinite(i.lon);
 
 function card(i, surface) {
   const st = core.status(i, today);
-  const km = state.here && i.lat ? ` · ${core.distanceKm(state.here, i).toFixed(1)}km` : '';
+  const km = state.here && hasCoord(i) ? ` · ${core.distanceKm(state.here, i).toFixed(1)}km` : '';
   const place = [i.venue, i.place_detail].filter(Boolean).join(' · ');
+  const addr = i.address && i.address !== i.venue ? i.address : '';
   const festival = typeOf(i) === 'festival';
   const where = `https://map.naver.com/p/search/${encodeURIComponent(festival && i.address ? i.address : i.venue.replace(/\s*\(.*\)/, ''))}`;
   const [word, count] = st.text.startsWith('오늘') ? ['마감', '오늘'] : st.text.split(' ');
@@ -48,10 +50,10 @@ function card(i, surface) {
     el('div', { className: 'body' },
       el('p', { className: 'cat', textContent: festival ? `행사·축제 · ${i.region}` : i.kind === '팝업' ? i.category : `${i.kind} · ${i.category}` }),
       el('h3', { textContent: i.name }),
-      el('p', { className: 'brand', textContent: i.brand }),
+      el('p', { className: 'brand', textContent: i.brand && i.brand !== i.name ? i.brand : '' }),
       el('p', { className: 'period', textContent: period(i) }),
       el('p', { className: 'place', textContent: place + km }),
-      el('p', { className: 'addr', textContent: festival && !i.lat ? [i.address, '지도 좌표 미확인'].filter(Boolean).join(' · ') : i.address || (i.lat ? (i.approx ? '지도 위치는 대략(역·동네 중심)' : '') : '지도 좌표 미확인') }),
+      el('p', { className: 'addr', textContent: festival && !hasCoord(i) ? [addr, '지도 위치 확인 전'].filter(Boolean).join(' · ') : addr || (hasCoord(i) ? (i.approx ? '지도 위치는 대략(역·동네 중심)' : '') : '지도 위치 확인 전') }),
       el('p', { className: 'links' }, go, source,
         el('span', { textContent: `${dateLabel(i.checked)} 확인` }))));
   article.dataset.kind = typeOf(i);
@@ -86,7 +88,7 @@ function drawPins() {
     const festivals = group.filter((i) => typeOf(i) === 'festival').length;
     const mode = festivals === group.length ? 'festival' : festivals ? 'mixed' : 'popup';
     const label = mode === 'festival' ? '행사·축제' : mode === 'mixed' ? '팝업 및 행사·축제' : '팝업';
-    const icon = L.divIcon({ className: `pin ${mode}${group.every((i) => i.approx) ? ' approx' : ''}`, html: `<b>${group.length}</b>`, iconSize: [34, 34] });
+    const icon = L.divIcon({ className: `pin ${mode}${group.every((i) => i.approx) ? ' approx' : ''}`, html: `<b>${group.length}</b>`, iconSize: [44, 44] });
     L.marker([first.lat, first.lon], { icon, title: `${label}: ${venues} ${group.length}건`, alt: `${label} ${venues}` })
       .on('click', () => {
         if (!festivals && group.length === 1) popupClick(first, 'pin', 'map');
@@ -100,7 +102,7 @@ function drawPins() {
 }
 
 function renderMap(items) {
-  const placed = items.filter((i) => i.lat);
+  const placed = items.filter(hasCoord);
   const missing = items.length - placed.length;
   $('map-note').textContent = missing ? `${missing}곳은 위치를 확인하지 못해 지도에 없어요. 목록과 일정에서는 볼 수 있어요.` : '';
   if (!window.L) { $('map').textContent = '지도를 불러오지 못했습니다.'; return; }
@@ -142,6 +144,7 @@ function renderMonth(items) {
     cells.push(el('button', {
       type: 'button', disabled: iso < today,
       className: [iso === state.day ? 'on' : '', iso === today ? 'today' : ''].join(' '),
+      ariaLabel: `${y}년 ${m}월 ${d}일${n ? `, ${n}건` : ''}`,
       onclick: () => { state = { ...state, day: iso }; render(); },
     }, el('b', { textContent: d }), el('small', { textContent: n ? `${n}건` : '' })));
   }
@@ -190,7 +193,7 @@ function locate() {
   note('현재 위치를 확인하는 중…');
   navigator.geolocation.getCurrentPosition(
     (p) => { state = { ...state, here: { lat: p.coords.latitude, lon: p.coords.longitude } }; note('위치는 이 기기 안에서만 씁니다.'); render(); },
-    () => note('위치 권한이 없어 마감순으로 보여 줍니다.'),
+    () => note('위치 권한을 허용하지 않아 일정이 끝나는 순서대로 보여 줍니다.'),
     { timeout: 10000 },
   );
 }
@@ -238,6 +241,11 @@ async function start() {
 initAnalytics();
 start().catch((error) => {
   console.error(error);
-  $('summary').textContent = '자료를 불러오지 못했습니다. 새로고침해 주세요.';
+  const noFeed = error && error.message === 'No feed';
+  $('summary').textContent = noFeed ? '자료를 불러오지 못했습니다. 새로고침해 주세요.' : '일정을 표시하지 못했습니다. 새로고침해 주세요.';
+  const note = $('feed-status');
+  note.textContent = noFeed ? '지도와 일정을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.' : '일부 자료를 불러오지 못해 목록이 일부만 보일 수 있습니다. 새로고침해 주세요.';
+  note.hidden = false;
+  if (noFeed && !map) $('map').textContent = '지도를 불러오지 못했습니다. 새로고침해 주세요.';
 });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
