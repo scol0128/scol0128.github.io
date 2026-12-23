@@ -336,6 +336,27 @@
    "approx": true,
    "address": "",
    "coord_source": "https://www.openstreetmap.org/relation/3884164"
+  },
+  {
+   "id": "auto-56b5bf962d75",
+   "name": "더퓨처샵",
+   "brand": "신세계백화점",
+   "category": "기타",
+   "kind": "팝업",
+   "place_detail": "10층",
+   "start": null,
+   "end": "2026-12-27",
+   "source_url": "https://www.slist.kr/news/articleView.html?idxno=791692",
+   "source_name": "에스리스트",
+   "venue": "신세계백화점 강남점",
+   "region": "강남",
+   "checked": "2026-12-23",
+   "published": "2026-12-22",
+   "lat": 37.505007,
+   "lon": 127.004235,
+   "approx": false,
+   "address": "서울특별시 서초구 신반포로 176",
+   "coord_source": "https://www.openstreetmap.org/way/159117108"
   }
  ]
 }
