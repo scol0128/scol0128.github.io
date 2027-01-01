@@ -210,6 +210,27 @@
    "approx": false,
    "address": "",
    "coord_source": "https://www.openstreetmap.org/way/344430230"
+  },
+  {
+   "id": "auto-a55b984a5446",
+   "name": "비제로원 익스피리언스 팝업",
+   "brand": "불가리",
+   "category": "기타",
+   "kind": "팝업",
+   "place_detail": "",
+   "start": null,
+   "end": "2027-01-10",
+   "source_url": "https://www.slist.kr/news/articleView.html?idxno=793725",
+   "source_name": "에스리스트",
+   "venue": "신세계백화점 강남점",
+   "region": "강남",
+   "checked": "2027-01-01",
+   "published": "2026-12-30",
+   "lat": 37.505007,
+   "lon": 127.004235,
+   "approx": false,
+   "address": "서울특별시 서초구 신반포로 176",
+   "coord_source": "https://www.openstreetmap.org/way/159117108"
   }
  ]
 }
